@@ -1,0 +1,123 @@
+{
+ "container": {
+  "artifacts": [
+   {
+    "label": "Exports",
+    "location": "stateDir",
+    "pattern": "export-*.jsonl",
+    "stateKey": "imbuuid-mem"
+   }
+  ],
+  "capabilities": [
+   "detach",
+   "duplicate",
+   "artifacts"
+  ],
+  "content": "Content.qml",
+  "keys": [
+   {
+    "action": "ui.selectTab",
+    "gloss": "Show the Log tab",
+    "key": "Alt+1",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.selectTab",
+    "gloss": "Show the DB View tab",
+    "key": "Alt+2",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.selectTab",
+    "gloss": "Show the Provenance tab",
+    "key": "Alt+3",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.selectTab",
+    "gloss": "Show the State tab",
+    "key": "Alt+4",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.selectTab",
+    "gloss": "Show the Docs tab",
+    "key": "Alt+5",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.focusSearch",
+    "context": "Log tab",
+    "gloss": "Focus the Log search field (search runs bin/mem-search)",
+    "key": "Ctrl+F",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-export",
+    "context": "Log tab",
+    "gloss": "Export the log as JSONL",
+    "key": "Ctrl+E",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.nextItem",
+    "context": "Log tab, list focused",
+    "gloss": "Next record in the log list",
+    "key": "Down",
+    "scope": "panel"
+   },
+   {
+    "action": "ui.prevItem",
+    "context": "Log tab, list focused",
+    "gloss": "Previous record in the log list",
+    "key": "Up",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-pull",
+    "context": "Provenance tab",
+    "gloss": "Pull records by provenance selector",
+    "key": "Ctrl+P",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-replay",
+    "context": "Provenance tab",
+    "gloss": "Replay the pulled set (re-derives, never re-executes)",
+    "key": "Ctrl+Shift+P",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-audit",
+    "context": "Provenance tab",
+    "gloss": "Audit the pulled set",
+    "key": "Ctrl+Shift+A",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-validate",
+    "context": "Provenance tab",
+    "gloss": "Validate the pulled set",
+    "key": "Ctrl+Shift+V",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-update-check",
+    "context": "State tab",
+    "gloss": "Check for a panel update",
+    "key": "Ctrl+U",
+    "scope": "panel"
+   },
+   {
+    "action": "bin/mem-update",
+    "context": "State tab",
+    "gloss": "Apply the panel update",
+    "key": "Ctrl+Shift+U",
+    "scope": "panel"
+   }
+  ]
+ },
+ "description": "the fleet's append-only record store: IMBUUID-keyed records every surface writes and reads, corrections by supersession \u2014 the persistence layer, not a chat host (SOM-DOC-11018 \u00a74)",
+ "displayName": "Memory",
+ "surface": "memory"
+}

@@ -379,3 +379,36 @@ byte-untouched).
 - The receipt-kind choice (kind `panel` vs a dedicated
   `provenance` kind) remains the founder's open decision #2
   from 11033; this build implements the design's default.
+
+## Container registration — v0.2.1 (2026-12-03, SOM-DOC-11054/11056)
+
+The panel now carries a `chat-surface.json` registration and a
+`Content.qml`, so the container can host it. Surface name
+`memory` (the name SOM-DOC-11018 gives this surface),
+displayName Memory. The container section declares content
+`Content.qml`, capabilities detach + duplicate + artifacts,
+the full SOM-DOC-11058 key map (15 keys), and one artifact:
+Exports (`export-*.jsonl` in this panel's state dir, stateKey
+`imbuuid-mem` — the files `bin/mem-export` writes). The store
+file itself (`mem.db`) is deliberately not an artifact: it is
+opened through the mem verbs, never handed out as a file.
+
+No chat fields, deliberately. This surface is the fleet's
+persistence layer, not a chat host (SOM-DOC-11018 §4: "NOT a
+host — it is the persistence layer"). §5's optional `memory`
+surface (adapter = `mem-context` itself) is NOT declared:
+the conversation hub's adapter runner calls a routed adapter
+with no arguments, and `mem-context` is retrieval — with no
+query it answers an empty block, so the routed call could
+never yield one. What `mem-context` actually does for the
+fleet — the hub's memory leg on every surface — is already
+wired in `bin/conversation-ask` and is unchanged. A routed
+memory adapter rides a query-less adapter shape if one is
+ever specced.
+
+The contained seat renders the store's standing from the
+panel's own probe (counts live/superseded, the kind registry,
+the recent records' summaries, the retrieval budget) and
+carries no act: the workbench (Log / DB View / Provenance
+with the provops verbs) stays in the standalone panel in v1.
+QML rendering UNVERIFIED until the box.
