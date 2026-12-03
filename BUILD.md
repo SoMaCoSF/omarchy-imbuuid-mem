@@ -232,3 +232,150 @@ EXERCISED per the Tessera FEATURE-MAP, recipe pinned;
 device co-residency on the 8 GB box UNVERIFIED) — with a
 measured spike specified, not run, to grade the lane before
 anything is built.
+
+## v0.2.0 — the provenance workbench (SOM-DOC-11037)
+
+Conformance wave 1 of the fleet rollout (founder tap
+2026-12-02 17:59 PT), per the design in SOM-DOC-11033 Part 3
+and the Panel Standard's tab / State / Docs / Update clauses.
+Stamp SOM-DOC-11037 pre-assigned by Prime, verified free and
+recorded in ~/workspace/STAMP-LEDGER.md in the same act. Local
+only — no push, no repo change, no device touched.
+
+```mermaid
+flowchart LR
+  SEL["selectors<br/>kind · surface · source<br/>thread · id · supersedes + window"] --> GATE{"envelope gate"}
+  GATE -->|live| KEPT["kept"]
+  GATE -->|replaced| SUP["superseded"]
+  GATE -->|outside window| DEC["decayed"]
+  GATE -->|fails the gate| BLK["blocked"]
+  KEPT --> CONS["conservation line<br/>in = kept + superseded + decayed + blocked"]
+  SUP --> CONS
+  DEC --> CONS
+  BLK --> CONS
+  CONS --> REC["self-receipt<br/>kind: panel · body.provop"]
+```
+
+### Provops (bin/mem-pull, mem-replay, mem-audit, mem-validate)
+
+The engine lives in `bin/memlib.py` (prov_pull / prov_replay /
+prov_audit / prov_validate over one shared runner); the four
+bins share `bin/_provop_cli.py`. Selectors cover provenance
+fields only; an unknown field is a named refusal. Every result
+carries `{op, args, argsDigest, watermark, set {count, digest},
+ports, conservation, verdict, lines}`; the set digest is
+sha256 over the sorted per-record canonical digests, computed
+over the records as presented (internal bookkeeping keys
+stripped) so any holder of the records can recompute it.
+
+- **pull** — exact-set selection; shown records capped by
+  --limit with the cap stated; the set count and digest always
+  cover the whole set.
+- **replay** — requires a thread selector; re-derives decision
+  cache keys (the SOM-DOC-11029 derivation), action args
+  digests, and ranFor linkage; the result carries the limit on
+  its face: it re-reads and re-derives receipts, it does not
+  re-execute the world.
+- **audit** — duplicate ids, dangling / self / cyclic
+  supersedes, registry + envelope conformance, and a
+  history-loss check against the previous audit receipt's id
+  set (missing ids named). Reports only; a repair is a new
+  record by the owning element.
+- **validate** — per-record verdicts against the envelope plus
+  the declared decision/action body shapes; failures name the
+  field.
+
+**Receipt kind: `panel`** (body.provop {op, argsDigest,
+setCount, setDigest, verdict, watermark}; audit receipts also
+carry the bounded id history the loss check reads). This is
+the 11033 design's stated default for its open decision #2 —
+implemented as the default, flagged here as not yet a founder
+ruling. Every op snapshots its watermark before running and
+receipts after, so its own receipt never invalidates its
+result.
+
+One correctness fix landed with the round: `_finish` now
+computes the set digest over the records with internal keys
+stripped — as first written it digested the raw rows carrying
+the `_body_raw_ok` bookkeeping flag, which no outside verifier
+could have reproduced from the records themselves.
+
+### Panel — five tabs (Panel.qml, Probe.qml)
+
+- **Log** — the v0.1.0 home view, behavior preserved: database
+  card (with the import-bridge state from the probe), kinds
+  registry, recent records.
+- **DB View** — the exact-set pull as the primary gesture
+  (selector fields + window, set line, port-marked records);
+  keyword search below it, labeled as a content ranking that
+  cannot state a set's boundary.
+- **Provenance** — the four ops with selector fields; results
+  rendered as the flow (set line, port line, conservation line
+  as the verdict spine, verdict, replay's limit note, lines,
+  and the run's own receipt id).
+- **State** — the standard's reference implementation:
+  identity + version, the Update group, store health,
+  footprint (state dir, DB bytes, backups), records by kind,
+  last verdicts (from the probe's new `verdicts` field), and
+  the settings group. `mem-probe` gained `plugin`, `verdicts`,
+  `footprint`, and `import` fields; the original fields are
+  unchanged.
+- **Docs** — README / BUILD / LEANN-DESIGN read in-panel from
+  the shipped files via `bin/mem-doc` (whitelist); plain-text
+  rendering, stated on the tab's face per DC3.
+
+The active tab is a panel setting (`activeTab`, persisted by
+`bin/mem-state`; the panel reopens where it was left). One
+existing test's defaults assertion was updated for the new key
+— the only change to the v0.1.0 suite's expectations.
+
+### Update button (C1, SOM-DOC-11016)
+
+`bin/memupdate.py` + `bin/mem-update-check` / `bin/mem-update`
+/ `bin/mem-restart`, shaped on the RYD implementation: one
+component (`plugin`), raw manifest fetch primary (graded),
+git ls-remote ancestry fallback; states exactly current /
+available / ahead / unknown-with-reason. Apply: lock →
+check → clone the plugin's own repo into the state dir →
+verify clone manifest id and version agreement → snapshot the
+installed tree into the state dir's `backups/<ts>` (never the
+plugins dir) → copy → receipt as a kind `panel` record
+(body.update). The panel's Update button enables only on
+`available`; an ahead build is stated, never overwritten.
+
+### Tests
+
+`python3 -m unittest discover -s tests` on final bytes:
+**50 tests, all passing** — the v0.1.0 suite's 29 (one
+defaults assertion updated for `activeTab`), 14 new provops
+tests (seeded fixture store: pull exactness incl. the
+surface=forma selection and an independently recomputed set
+digest, window decay, replay of a decision+action chain, a
+tampered cache key blocked, audit on a clean store, planted
+dangling supersedes + unregistered kind + supersedes cycle
+named, history loss named, validate conformance and field-
+named refusals, every op's self-receipt asserted, the bins as
+subprocesses), and 7 update tests (the four check states via a
+file:// manifest, version compare, and the apply end-to-end
+against a fake installed copy + a local git repo: verdict
+line last, snapshot in the state backups, receipt record,
+second run already-current, ahead refusal leaving the tree
+byte-untouched).
+
+### Honest remainders (v0.2.0)
+
+- QML rendering UNVERIFIED — no QML runtime on this VM; the
+  panel check is delimiter balance (Panel.qml 262/262 braces,
+  355/355 parens, 22/22 brackets) plus the probe/verb layer
+  exercised headless. First device open is the acceptance.
+- The update check's primary source is the published repo's
+  manifest; until v0.2.0 is pushed, a device check reads this
+  build as `ahead` — by design, and the panel states it
+  rather than offering an install.
+- Provop receipts ride kind `panel`, so audit and validate
+  candidate sets include prior receipts — by design; they are
+  history, and the watermark discipline keeps each run's own
+  receipt out of its own result.
+- The receipt-kind choice (kind `panel` vs a dedicated
+  `provenance` kind) remains the founder's open decision #2
+  from 11033; this build implements the design's default.

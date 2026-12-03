@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem provop: audit — integrity over a set
+# (default: the whole store at a watermark): id uniqueness,
+# supersedes targets exist, no self-supersede, no cycles, kinds
+# registered, envelope conformance, and the append-only proof
+# against the last audit's receipted id set (a record that was
+# present then and is gone now is named as history loss).
+#
+# Audit reports; it never repairs. A repair is a new record by
+# the element that owns the fact.
+#
+# Usage:
+#   mem-audit [field=value ...] [--since TS] [--until TS]
+#             [--limit N]
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _provop_cli
+
+
+if __name__ == "__main__":
+    sys.exit(_provop_cli.main_for("audit", 200))

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem provop: validate — one record, or a
+# pulled set, against the envelope schema and its kind's
+# declared body shape (body.decision per SOM-DOC-11029,
+# body.action per SOM-DOC-11030, the conversation surface).
+# Verdict per record: conforms, or fails with the field named.
+#
+# Usage:
+#   mem-validate [field=value ...] [--id <record id>]
+#                [--since TS] [--until TS] [--limit N]
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _provop_cli
+
+
+def _extra(parser):
+    parser.add_argument("--id", default=None,
+                        help="sugar for the id= selector")
+
+
+def _adjust(args, selectors):
+    if args.id:
+        selectors["id"] = args.id
+    return selectors
+
+
+if __name__ == "__main__":
+    sys.exit(_provop_cli.main_for("validate", 500, extra=_extra,
+                                  adjust=_adjust))

@@ -96,4 +96,21 @@ Item {
     && settings.contextTopK !== undefined && settings.contextTopK !== null
     ? Number(settings.contextTopK) : 5
   readonly property bool expanded: !!(settings && settings.expanded)
+  readonly property string activeTab: settings
+    && settings.activeTab ? String(settings.activeTab) : "log"
+
+  // State-tab surface (SOM-DOC-11037): the plugin's identity
+  // from its shipped manifest, the state footprint, the last
+  // verdicts, and the import bridge's state — all fields the
+  // probe read, none invented here.
+  readonly property var plugin: status && status.plugin
+    ? status.plugin : null
+  readonly property string pluginVersion: plugin && plugin.version
+    ? String(plugin.version) : ""
+  readonly property var footprint: status && status.footprint
+    ? status.footprint : null
+  readonly property var verdicts: status
+    && Array.isArray(status.verdicts) ? status.verdicts : []
+  readonly property var importState: status && status.import
+    ? status.import : null
 }

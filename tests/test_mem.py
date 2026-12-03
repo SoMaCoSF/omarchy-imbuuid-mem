@@ -374,7 +374,7 @@ class ScriptCase(unittest.TestCase):
             capture_output=True, text=True, env=self.env)
         got = json.loads(run("get").stdout)
         self.assertEqual(got, {"contextBudget": 4000, "contextTopK": 5,
-                               "expanded": False})
+                               "expanded": False, "activeTab": "log"})
         run("set", "contextBudget", "8000")
         run("set", "contextTopK", "99")
         got = json.loads(run("get").stdout)

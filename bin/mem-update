@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem update apply, per the fleet UPDATE
+# contract (SOM-DOC-11016): snapshot (to this plugin's state
+# dir backups/, NEVER inside the plugins dir) -> fetch (clone
+# the plugin's own repo into the state dir) -> install (the
+# clone's root over the installed tree; the store in the state
+# dir is untouched) -> verdict. Progress lines may precede the
+# verdict; the LAST line on stdout is exactly one `verdict:`
+# line. Apply only runs when the check state is "available":
+# a build ahead of the published one is never overwritten.
+# Idempotent, and refuses to run concurrently with itself.
+#
+# Usage: mem-update
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memupdate
+
+
+def main(argv):
+    lines, verdict = memupdate.apply_update()
+    for line in lines:
+        print(line)
+    print(verdict)
+    return 0 if verdict.startswith("verdict: updated") or \
+        verdict.startswith("verdict: already current") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -11,6 +11,9 @@
 #   contextTopK    int 1..20, default 5 — records per context
 #                  block.
 #   expanded       bool, default false — the window's big shape.
+#   activeTab      log|db|provenance|state|docs, default log —
+#                  the workbench tab the panel reopens on
+#                  (SOM-DOC-11037; the tab persists, B5).
 #
 # Corrupt-file discipline: a state file that does not parse is
 # reported on stderr and PRESERVED (renamed aside), never
@@ -23,7 +26,7 @@
 state_dir="${IMBUUID_MEM_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/imbuuid-mem}"
 state_file="$state_dir/ui-state.json"
 
-defaults='{"contextBudget": 4000, "contextTopK": 5, "expanded": false}'
+defaults='{"contextBudget": 4000, "contextTopK": 5, "expanded": false, "activeTab": "log"}'
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "mem-state: jq not found on PATH" >&2
@@ -78,8 +81,15 @@ case "${1:-}" in
           || { echo "mem-state: expanded must be true or false" >&2; exit 2; }
         jqarg=(--argjson v "$value")
         ;;
+      activeTab)
+        case "$value" in
+          log|db|provenance|state|docs) ;;
+          *) echo "mem-state: activeTab must be one of log | db | provenance | state | docs" >&2; exit 2 ;;
+        esac
+        jqarg=(--arg v "$value")
+        ;;
       *)
-        echo "mem-state: unknown key '$key' (contextBudget | contextTopK | expanded)" >&2
+        echo "mem-state: unknown key '$key' (contextBudget | contextTopK | expanded | activeTab)" >&2
         exit 2
         ;;
     esac

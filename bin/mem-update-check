@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem update check, per the fleet UPDATE
+# contract (SOM-DOC-11016). Read-only. Prints exactly one JSON
+# object and exits 0 on every handled path; every failure
+# degrades into the JSON as a typed state with a reason, never
+# a crash and never a false verdict.
+#
+# Component: plugin — this plugin's manifest version vs the
+# published manifest in SoMaCoSF/omarchy-imbuuid-mem (raw fetch
+# primary, graded; git ls-remote ancestry fallback). Versions
+# compare as versions; a local build ahead of the published one
+# is state "ahead", not an update offer.
+#
+# Usage: mem-update-check
+
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memupdate
+
+
+def main(argv):
+    print(json.dumps(memupdate.check_update(), ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

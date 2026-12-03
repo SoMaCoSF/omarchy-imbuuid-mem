@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem provop: pull — the exact set a
+# selector names (the provenance pull, E3 as a verb).
+#
+# Selectors are provenance fields only: kind, surface
+# (body.surface), source, thread (body.thread), id, supersedes.
+# The result names the set by count + digest before any record
+# is shown, classifies every candidate into one flow port
+# (kept / superseded / decayed / blocked), states the
+# conservation line, and receipts itself as a kind `panel`
+# record with body.provop. Read-only against the store apart
+# from that receipt.
+#
+# Usage:
+#   mem-pull [field=value ...] [--since TS] [--until TS]
+#            [--limit N]
+# Example: mem-pull surface=forma kind=conversation
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _provop_cli
+
+
+if __name__ == "__main__":
+    sys.exit(_provop_cli.main_for("pull", 200))

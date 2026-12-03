@@ -1,0 +1,24 @@
+#!/bin/bash
+# somacomarchy.imbuuid-mem: restart the shell so updated plugin
+# QML actually loads — detached with a 2s delay, the fleet's
+# plugin-update pattern (SOM-DOC-11016), so the update verdict
+# lands before the shell (and this panel) dies. Mirrors
+# somacomarchy.manager's manager-restart.
+#
+# Usage: mem-restart
+# MEM_NO_RESTART=1 prints the plan without scheduling
+# (tests, dry runs).
+
+if [[ ${MEM_NO_RESTART:-} == "1" ]]; then
+  echo "mem-restart: would run: omarchy restart shell (in 2s, detached)"
+  exit 0
+fi
+
+if ! command -v omarchy >/dev/null 2>&1; then
+  echo "mem-restart: omarchy CLI not on PATH — restart the shell by hand"
+  exit 0
+fi
+
+setsid nohup bash -c 'sleep 2; omarchy restart shell' >/dev/null 2>&1 &
+echo "mem-restart: shell restart scheduled in 2s — re-summon the panel after"
+exit 0

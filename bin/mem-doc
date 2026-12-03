@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem docs reader for the panel's Docs seat
+# (PANEL-STANDARD DC1/DC2/DC4): the docs are files shipped in
+# this plugin tree, read in-panel from the shipped bytes — the
+# seat never maintains a panel-side copy that can drift.
+#
+# The list is a whitelist: only these shipped files are
+# readable through this verb, by name, never by path.
+#
+# Usage:
+#   mem-doc          -> {"docs": [{name, title, bytes}, ...]}
+#   mem-doc <name>   -> the file's text, verbatim (plain text;
+#                       QML renders it as its source's line
+#                       breaks, per DC3)
+
+import json
+import os
+import sys
+
+DOCS = [
+    ("README.md", "README — what this plugin is"),
+    ("BUILD.md", "BUILD — the build record (SOM-DOC-11009, 11037)"),
+    ("LEANN-DESIGN.md", "LEANN design note (SOM-DOC-11021)"),
+]
+
+
+def plugin_root():
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def main(argv):
+    root = plugin_root()
+    if len(argv) < 2:
+        out = []
+        for name, title in DOCS:
+            path = os.path.join(root, name)
+            out.append({"name": name, "title": title,
+                        "bytes": os.path.getsize(path)
+                        if os.path.isfile(path) else None})
+        print(json.dumps({"docs": out}, ensure_ascii=False))
+        return 0
+    name = argv[1]
+    if name not in dict(DOCS):
+        print(json.dumps({"error": "mem-doc: %r is not a shipped "
+                                   "doc (%s)"
+                                   % (name, ", ".join(n for n, _ in DOCS))}))
+        return 1
+    path = os.path.join(root, name)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            sys.stdout.write(fh.read())
+    except OSError as exc:
+        print(json.dumps({"error": "mem-doc: cannot read %s: %s"
+                                   % (name, exc)}))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
 # somacomarchy.imbuuid-mem probe: print ONE JSON status object
 # for the panel — DB path and totals, the kind registry with
-# counts, the most recent records, and this panel's settings.
+# counts, the most recent records, this panel's settings, and
+# (SOM-DOC-11037, the State tab's surface per PANEL-STANDARD
+# Part 2a) the plugin's own identity from its shipped manifest,
+# the state footprint, the last verdicts (provop receipts and
+# update receipts — the panel records that carry them), and the
+# import bridge's state.
+#
 # The QML never invents state: a field this script could not
 # read stays null/empty and the panel says so.
 #
@@ -18,9 +24,38 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import memlib
 
 
+def _dir_bytes(path):
+    total = 0
+    count = 0
+    if not os.path.isdir(path):
+        return 0, 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.path.getsize(os.path.join(root, name))
+                count += 1
+            except OSError:
+                pass
+    return total, count
+
+
+def _plugin_identity():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        with open(os.path.join(root, "manifest.json"),
+                  encoding="utf-8") as fh:
+            man = json.load(fh)
+        return {"id": man.get("id"), "version": man.get("version"),
+                "name": man.get("name")}
+    except Exception:
+        return {"id": memlib.PLUGIN_ID, "version": None, "name": None}
+
+
 def main(argv):
     status = {"db": None, "kinds": [], "recent": [],
-              "settings": memlib.load_settings(), "error": None}
+              "settings": memlib.load_settings(), "error": None,
+              "plugin": _plugin_identity(), "footprint": None,
+              "verdicts": [], "import": None}
     try:
         conn = memlib.open_db()
         info = memlib.stats(conn)
@@ -33,8 +68,39 @@ def main(argv):
              "source": rec["source"], "summary": rec["summary"],
              "superseded": rec["superseded"]}
             for rec in memlib.tail(conn, n=8)]
+        # Last verdicts (ST5): panel records carrying a provop
+        # receipt or an update receipt, newest first.
+        verdicts = []
+        for rec in memlib.tail(conn, n=200, kind="panel"):
+            body = rec.get("body") if isinstance(rec.get("body"),
+                                                 dict) else {}
+            if "provop" in body or "update" in body:
+                verdicts.append({"ts": rec["ts"],
+                                 "summary": rec["summary"]})
+            if len(verdicts) >= 5:
+                break
+        status["verdicts"] = verdicts
+        conn.close()
     except Exception as exc:  # the panel shows the reason, never silence
         status["error"] = "mem-probe: %s" % exc
+    # Footprint (ST3) and the import bridge's state: filesystem
+    # facts, readable even when the DB is not.
+    try:
+        state = memlib.state_dir()
+        db_file = memlib.db_path()
+        b_bytes, b_count = _dir_bytes(os.path.join(state, "backups"))
+        status["footprint"] = {
+            "stateDir": state,
+            "dbBytes": os.path.getsize(db_file)
+            if os.path.isfile(db_file) else 0,
+            "backupsBytes": b_bytes,
+            "backupsCount": b_count,
+        }
+        shared = memlib.default_import_path()
+        status["import"] = {"path": shared,
+                            "exists": os.path.isfile(shared)}
+    except Exception:
+        pass
     print(json.dumps(status, ensure_ascii=False))
     return 0
 
