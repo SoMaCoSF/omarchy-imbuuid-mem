@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem probe: print ONE JSON status object
+# for the panel — DB path and totals, the kind registry with
+# counts, the most recent records, and this panel's settings.
+# The QML never invents state: a field this script could not
+# read stays null/empty and the panel says so.
+#
+# Opening the DB here also creates it on first run (schema +
+# seeded registry): the plugin creates its own store, no hand
+# setup. Usage: mem-probe. Exit code is always 0; failures are
+# fields in the JSON.
+
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memlib
+
+
+def main(argv):
+    status = {"db": None, "kinds": [], "recent": [],
+              "settings": memlib.load_settings(), "error": None}
+    try:
+        conn = memlib.open_db()
+        info = memlib.stats(conn)
+        status["db"] = {"path": info["db"], "records": info["records"],
+                        "superseded": info["superseded"],
+                        "live": info["live"]}
+        status["kinds"] = info["kinds"]
+        status["recent"] = [
+            {"id": rec["id"], "kind": rec["kind"], "ts": rec["ts"],
+             "source": rec["source"], "summary": rec["summary"],
+             "superseded": rec["superseded"]}
+            for rec in memlib.tail(conn, n=8)]
+    except Exception as exc:  # the panel shows the reason, never silence
+        status["error"] = "mem-probe: %s" % exc
+    print(json.dumps(status, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem kind registry: the typed list of
+# record kinds the store accepts. The registry is data, not
+# schema — a new stack element registers its kind here and can
+# write immediately, no migration. The panel displays the
+# registry; this verb is its write path.
+#
+# Usage:
+#   mem-kind list
+#   mem-kind add <name> [description words...]
+# Prints one JSON object. Operational failures print
+# {"error": "..."} and exit 1; usage errors exit 2.
+
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memlib
+
+
+def main(argv):
+    if len(argv) < 2:
+        print("usage: mem-kind list | add <name> [description...]",
+              file=sys.stderr)
+        return 2
+    conn = memlib.open_db()
+    verb = argv[1]
+    if verb == "list":
+        print(json.dumps({"kinds": memlib.list_kinds(conn)},
+                         ensure_ascii=False))
+        return 0
+    if verb == "add":
+        if len(argv) < 3:
+            print("usage: mem-kind add <name> [description...]",
+                  file=sys.stderr)
+            return 2
+        try:
+            kind = memlib.add_kind(conn, argv[2], " ".join(argv[3:]))
+        except memlib.MemError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(kind, ensure_ascii=False))
+        return 0
+    print("usage: mem-kind list | add <name> [description...]",
+          file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

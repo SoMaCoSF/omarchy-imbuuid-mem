@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem context: build the bounded memory
+# context block for one query — the top-K matching records,
+# formatted for prompt injection, within a char budget. This is
+# the verb the conversation ask calls before each question (when
+# this plugin is present): retrieval is deterministic keyword
+# scoring, no model calls.
+#
+# Budget and K default to THIS panel's settings (bin/mem-state:
+# contextBudget, contextTopK) — the mem panel owns them; callers
+# override per call with --budget / --top-k when they must.
+#
+# Usage: mem-context <query words...> [--budget chars] [--top-k n]
+#        mem-context --plain <query words...>   (block text only)
+# Prints {"block": "...", "count": n, "chars": n, "ids": [...],
+#         "budget": n} — or, with --plain, just the block text.
+
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memlib
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="mem-context")
+    parser.add_argument("query", nargs="*")
+    parser.add_argument("--budget", type=int, default=None)
+    parser.add_argument("--top-k", type=int, default=None)
+    parser.add_argument("--plain", action="store_true")
+    args = parser.parse_args(argv[1:])
+    conn = memlib.open_db()
+    result = memlib.context_block(conn, " ".join(args.query),
+                                  budget=args.budget,
+                                  top_k=args.top_k)
+    if args.plain:
+        sys.stdout.write(result["block"])
+        if result["block"]:
+            sys.stdout.write("\n")
+    else:
+        print(json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

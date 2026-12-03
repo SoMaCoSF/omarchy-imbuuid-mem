@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem writer: append ONE record to the memory
+# DB. This is the only way records are created — the store is
+# append-only, so there is no edit and no delete; a correction is
+# a new record passed with --supersedes <id of the record it
+# replaces> (the old record stays, marked superseded).
+#
+# The kind must be registered first (mem-kind add) — the registry
+# is how new stack elements plug in without a schema change.
+#
+# Usage:
+#   mem-add --kind note --source somacomarchy.conversation \
+#           --summary "one line" [--body '{"k": "v"}'] \
+#           [--supersedes <record id>]
+# Prints the created record as one JSON object. Operational
+# failures print {"error": "..."} and exit 1; usage errors exit 2.
+
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memlib
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="mem-add")
+    parser.add_argument("--kind", required=True)
+    parser.add_argument("--source", required=True)
+    parser.add_argument("--summary", required=True)
+    parser.add_argument("--body", default="{}",
+                        help="JSON object string (default {})")
+    parser.add_argument("--supersedes", default=None)
+    args = parser.parse_args(argv[1:])
+    try:
+        body = json.loads(args.body)
+    except ValueError as exc:
+        print(json.dumps({"error": "mem-add: --body is not valid "
+                                   "JSON — %s" % exc}))
+        return 1
+    conn = memlib.open_db()
+    try:
+        record = memlib.add_record(
+            conn, kind=args.kind, source=args.source,
+            summary=args.summary, body=body,
+            supersedes=args.supersedes)
+    except memlib.MemError as exc:
+        print(json.dumps({"error": str(exc)}))
+        return 1
+    print(json.dumps(record, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

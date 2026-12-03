@@ -1,0 +1,97 @@
+#!/bin/bash
+# somacomarchy.imbuuid-mem UI state: this panel's own settings,
+# persisted in the panel's state dir across summons.
+#
+# Panel-editing law (founder, 2026-12-02): every setting lives
+# behind a panel control; this script is the panel's own write
+# path, never a hand edit. Settings:
+#   contextBudget  int 200..40000, default 4000 — chars of memory
+#                  context mem-context returns per query (the
+#                  budget conversation asks inject).
+#   contextTopK    int 1..20, default 5 — records per context
+#                  block.
+#   expanded       bool, default false — the window's big shape.
+#
+# Corrupt-file discipline: a state file that does not parse is
+# reported on stderr and PRESERVED (renamed aside), never
+# silently wiped; the panel then starts from defaults.
+#
+# Usage:
+#   mem-state get
+#   mem-state set <key> <value>
+
+state_dir="${IMBUUID_MEM_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/imbuuid-mem}"
+state_file="$state_dir/ui-state.json"
+
+defaults='{"contextBudget": 4000, "contextTopK": 5, "expanded": false}'
+
+if ! command -v jq >/dev/null 2>&1; then
+  echo "mem-state: jq not found on PATH" >&2
+  exit 2
+fi
+
+mkdir -p "$state_dir"
+
+# Merge order: defaults under the stored file, so a stored file
+# from an older version still yields every key.
+merged() {
+  if [[ -f $state_file ]] && jq -e '.' "$state_file" >/dev/null 2>&1; then
+    jq -cn --argjson d "$defaults" --slurpfile s "$state_file" \
+      '$d + ($s[0] // {})'
+  else
+    printf '%s\n' "$defaults"
+  fi
+}
+
+case "${1:-}" in
+  get)
+    merged
+    exit 0
+    ;;
+  set)
+    key="${2:-}"
+    value="${3:-}"
+    if [[ -z $key ]]; then
+      echo "usage: mem-state set <key> <value>" >&2
+      exit 2
+    fi
+    if [[ -f $state_file ]] && ! jq -e '.' "$state_file" >/dev/null 2>&1; then
+      aside="$state_file.corrupt-$(date +%s)"
+      mv "$state_file" "$aside"
+      echo "mem-state: existing state did not parse; preserved at $aside" >&2
+    fi
+    case "$key" in
+      contextBudget)
+        [[ $value =~ ^[0-9]+$ ]] || { echo "mem-state: contextBudget must be an integer" >&2; exit 2; }
+        if (( value < 200 )); then value=200; fi
+        if (( value > 40000 )); then value=40000; fi
+        jqarg=(--argjson v "$value")
+        ;;
+      contextTopK)
+        [[ $value =~ ^[0-9]+$ ]] || { echo "mem-state: contextTopK must be an integer" >&2; exit 2; }
+        if (( value < 1 )); then value=1; fi
+        if (( value > 20 )); then value=20; fi
+        jqarg=(--argjson v "$value")
+        ;;
+      expanded)
+        [[ $value == "true" || $value == "false" ]] \
+          || { echo "mem-state: expanded must be true or false" >&2; exit 2; }
+        jqarg=(--argjson v "$value")
+        ;;
+      *)
+        echo "mem-state: unknown key '$key' (contextBudget | contextTopK | expanded)" >&2
+        exit 2
+        ;;
+    esac
+    current="$(merged)"
+    tmp="$(mktemp)"
+    printf '%s' "$current" | jq --arg k "$key" "${jqarg[@]}" \
+      '. + {($k): $v}' > "$tmp"
+    mv "$tmp" "$state_file"
+    exit 0
+    ;;
+  *)
+    echo "usage: mem-state get | set <key> <value>" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem retrieval: deterministic keyword search
+# over the memory DB — BM25-style scoring over summary+body plus a
+# small recency term. No model calls. Superseded records (replaced
+# by a correction) are excluded unless --include-superseded.
+#
+# Usage: mem-search <query words...> [--limit n] [--include-superseded]
+# Prints {"results": [{record..., "score": s}], "count": n}.
+
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memlib
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="mem-search")
+    parser.add_argument("query", nargs="*")
+    parser.add_argument("--limit", type=int, default=10)
+    parser.add_argument("--include-superseded", action="store_true")
+    args = parser.parse_args(argv[1:])
+    conn = memlib.open_db()
+    results = memlib.search(conn, " ".join(args.query),
+                            limit=args.limit,
+                            include_superseded=args.include_superseded)
+    print(json.dumps({"results": results, "count": len(results)},
+                     ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

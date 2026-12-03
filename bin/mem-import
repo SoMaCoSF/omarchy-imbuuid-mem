@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# somacomarchy.imbuuid-mem import: ingest the shared mem.jsonl
+# (the Tessera/conversation harness log) into the DB so the
+# conversation's past is not orphaned when the store takes over.
+# Idempotent: records keep their ids and dedupe is by id, so
+# re-running imports nothing twice. Per-line tolerant. Kind "ask"
+# becomes "conversation"; unknown kinds are registered on import
+# (the one auto-register path — live writes use mem-kind add).
+#
+# Usage: mem-import [path-to-mem.jsonl]
+# Default path: $TESSERA_STATE_DIR/mem.jsonl.
+# Prints {"path": ..., "imported": n, "skipped": n,
+#         "badLines": n, "missing": bool}.
+
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import memlib
+
+
+def main(argv):
+    path = argv[1] if len(argv) > 1 else None
+    conn = memlib.open_db()
+    print(json.dumps(memlib.import_jsonl(conn, path),
+                     ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
